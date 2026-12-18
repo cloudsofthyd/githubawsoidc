@@ -1,0 +1,42 @@
+
+name: GitHub Actions AWS OIDC Deployment
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Authenticate and Deploy to AWS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: GitHubActionsSession
+
+      - name: Verify AWS Identity
+        run: |
+          aws sts get-caller-identity
+
+      - name: Deploy files to S3
+        run: |
+          aws s3 sync ./ s3://${{ vars.S3_BUCKET }}/ \
+            --exclude ".git/*" \
+            --exclude ".github/*"
+
+          aws s3 sync ./ s3://${{ vars.S3_BUCKET }}/ \
+            --exclude ".git/*" \
+            --exclude ".github/*"
